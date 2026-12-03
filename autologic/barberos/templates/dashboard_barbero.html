@@ -915,11 +915,6 @@ html[data-theme="light"] .autoai-modal .alert * {
                                 <i class="bi bi-x-circle"></i> Cancelar
                             </a>
                             {% endif %}
-                            {% if not es_dia_no_laboral_hoy and cita.puede_inasistencia and cita.estado == "Pendiente" or not es_dia_no_laboral_hoy and cita.puede_inasistencia and cita.estado == "Confirmada" %}
-                            <a href="{% url 'barberos:cliente_no_asistio' cita.id %}" class="btn btn-warning btn-sm" data-confirmar="¿El cliente no se presentó? Se le aplicará una penalización." data-confirmar-titulo="Cliente no asistió" data-confirmar-boton="Sí, no asistió" data-confirmar-peligro>
-                                <i class="bi bi-person-x"></i> No asistió
-                            </a>
-                            {% endif %}
                             {% if es_dia_no_laboral_hoy and cita.estado == "Pendiente" or es_dia_no_laboral_hoy and cita.estado == "Confirmada" %}
                             <span class="badge bg-secondary">Acciones bloqueadas por descanso</span>
                             {% endif %}
@@ -1269,7 +1264,7 @@ html[data-theme="light"] .autoai-modal .alert * {
                         </div>
                         {% endif %}
                     {% elif cita.estado == 'NoAsistio' %}
-                        <span class="badge bg-warning text-dark">{% if cita.falta_de == 'barbero' %}Barbero no asistió{% else %}Cliente no asistió{% endif %}</span>
+                        <span class="badge bg-warning text-dark">Barbero no asistió</span>
                     {% else %}
                         <span class="badge bg-danger">Cancelada</span>
                     {% endif %}

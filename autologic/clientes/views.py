@@ -143,6 +143,20 @@ def editar_perfil(request):
         foto_perfil = request.FILES.get('foto_perfil')
         quitar_foto = request.POST.get('quitar_foto') == '1'
 
+        for valor, etiqueta in (
+            (nombre, 'tu nombre'), (apellido, 'tu apellido'),
+            (cedula, 'tu cédula'), (email, 'tu correo electrónico'),
+        ):
+            if not valor:
+                messages.error(request, f'❌ Debes escribir {etiqueta}.')
+                return redirect('editar_perfil')
+
+        try:
+            validate_email(email)
+        except ValidationError:
+            messages.error(request, f'❌ "{email}" no es un correo electrónico válido.')
+            return redirect('editar_perfil')
+
         if email != request.user.email and User.objects.filter(email=email).exists():
             messages.error(request, '❌ Este correo electrónico ya está registrado.')
             return redirect('editar_perfil')
@@ -237,14 +251,6 @@ def agendar_cita(request):
 
         try:
             cliente = Cliente.objects.get(user=request.user)
-
-            if cliente.penalizado:
-                messages.error(
-                    request,
-                    "❌ Estás penalizado por inasistencias: podrás agendar de nuevo a partir del "
-                    f"{(cliente.penalizado_hasta + timedelta(days=1)).strftime('%d/%m/%Y')}."
-                )
-                return redirect("panel_cliente")
 
             barbero = Barbero.objects.get(
                 id=request.POST.get("barbero"),
@@ -544,8 +550,7 @@ def cancelar_cita_cliente(request, id):
         messages.error(
             request,
             f"❌ Solo puedes cancelar tu cita con al menos {HORAS_MIN_CANCELACION} horas "
-            "(1 día) de antelación. Si no puedes asistir, ten en cuenta que no asistir "
-            "genera una penalización."
+            "(1 día) de antelación."
         )
         return redirect("panel_cliente")
 
@@ -632,6 +637,38 @@ def registro(request):
             "email": email,
         }
 
+        # ---- Campos obligatorios: cada uno muestra su propio aviso ----
+        if not nombre:
+            messages.error(request, "❌ Debes escribir tu nombre.")
+            return render(request, "registro.html", datos)
+
+        if not apellido:
+            messages.error(request, "❌ Debes escribir tu apellido.")
+            return render(request, "registro.html", datos)
+
+        if not cedula:
+            messages.error(request, "❌ Debes escribir tu cédula.")
+            return render(request, "registro.html", datos)
+
+        if not cedula.isdigit() or not (6 <= len(cedula) <= 10):
+            messages.error(
+                request,
+                "❌ La cédula debe contener solo números (entre 6 y 10 dígitos)."
+            )
+            return render(request, "registro.html", datos)
+
+        if not email:
+            messages.error(request, "❌ Debes escribir tu correo electrónico.")
+            return render(request, "registro.html", datos)
+
+        if not password:
+            messages.error(request, "❌ Debes escribir una contraseña.")
+            return render(request, "registro.html", datos)
+
+        if not confirm_password:
+            messages.error(request, "❌ Debes confirmar tu contraseña.")
+            return render(request, "registro.html", datos)
+
         if password != confirm_password:
             messages.error(request, "❌ Las contraseñas no coinciden.")
             return render(request, "registro.html", datos)
@@ -653,7 +690,7 @@ def registro(request):
             messages.error(request, "❌ Este correo electrónico ya está registrado.")
             return render(request, "registro.html", datos)
 
-        if cedula and Cliente.objects.filter(cedula=cedula).exists():
+        if Cliente.objects.filter(cedula=cedula).exists():
             messages.error(request, "❌ Esta cédula ya está registrada.")
             return render(request, "registro.html", datos)
 

@@ -57,7 +57,7 @@
                         {% endfor %}
                         {% endif %}
 
-                        <form method="POST">
+                        <form method="POST" novalidate>
                         {% csrf_token %}
                         
                         <!-- Campo oculto necesario para enviar el email del barbero -->

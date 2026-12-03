@@ -6881,7 +6881,7 @@ section[id], footer[id] { scroll-margin-top: 80px; }
 
 /* ==========================================================================
    MEJORAS v4: cabecera del cliente, asistente de citas, calificación,
-   penalizaciones, botones de eliminar, filtro del barbero, cupón y anclas
+   botones de eliminar, filtro del barbero, cupón y anclas
    ========================================================================== */
 
 /* ---- Cabecera del cliente: "Agendar cita" y "Mis turnos" alineados ---- */
@@ -6915,18 +6915,6 @@ section[id], footer[id] { scroll-margin-top: 80px; }
 .nc-extra .nc-precio-extra.nc-sin-costo { opacity: .75; }
 .wiz-ninguno { display: none !important; }
 
-/* ---- Penalizaciones ---- */
-.aviso-penalizacion {
-    display: flex; gap: 12px; align-items: flex-start; margin: 0 auto 1.4rem; max-width: 75%;
-    padding: 12px 16px; border-radius: 12px; font-size: .92rem;
-    background: rgba(229, 72, 77, .14); border: 1.5px solid #e5484d; color: var(--color-texto, #f5ede0);
-}
-.aviso-penalizacion > i { font-size: 1.4rem; color: #e5484d; flex-shrink: 0; }
-.aviso-penalizacion--suave { background: rgba(249, 115, 22, .12); border-color: #f97316; }
-.aviso-penalizacion--suave > i { color: #f97316; }
-[data-theme="light"] .aviso-penalizacion { color: #3d1210; background: #fdecea; }
-[data-theme="light"] .aviso-penalizacion--suave { color: #4a2306; background: #fff1e5; }
-@media (max-width: 767.98px) { .aviso-penalizacion { max-width: 100%; } }
 .cancelar-bloqueado { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; opacity: .75; }
 #btnAgendar:disabled { opacity: .5; cursor: not-allowed; }
 
@@ -7293,3 +7281,21 @@ body.tema-cliente #modalConfirmarAceptar:not(.btn-danger) { background: linear-g
     .tema-admin .card-header-custom > div.d-flex { margin-left: 0; justify-self: end; }
     .tema-admin .card-header-custom > .seccion-toggle { grid-column: 1 / -1; justify-self: end; }
 }
+
+/* ---- Panel del cliente: barra de acciones "Agendar cita" y "Mis turnos" ---- */
+.acciones-cliente { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+.acciones-cliente .btn { flex: 1 1 220px; min-height: 48px; margin: 0 !important; white-space: nowrap; }
+@media (max-width: 575.98px) { .acciones-cliente .btn { flex-basis: 100%; } }
+
+
+/* ---- Modal "Registrar movimiento" del inventario: caja de datos legible y guía de tipos ---- */
+.mov-info { padding: 12px 16px; margin-bottom: 14px; border-radius: 12px; line-height: 1.6;
+    background: rgba(212, 160, 23, .14); border: 1px solid rgba(212, 160, 23, .55); color: inherit; }
+.mov-info strong { color: inherit; font-weight: 700; }
+.mov-info .mov-nombre { color: #8a5f00; }
+[data-theme="dark"] .mov-info .mov-nombre, :root:not([data-theme="light"]) .mov-info .mov-nombre { color: var(--color-primario, #d4a017); }
+.mov-guia { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.mov-guia li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border-radius: 10px;
+    border: 1px solid rgba(140, 110, 60, .35); font-size: .86rem; line-height: 1.4; opacity: .8; }
+.mov-guia li i { color: #b07d00; font-size: 1.1rem; margin-top: 1px; }
+.mov-guia li.activa { opacity: 1; border-color: #d4a017; background: rgba(212, 160, 23, .16); }

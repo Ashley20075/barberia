@@ -21,11 +21,3 @@ class PaginasAdminTests(TestCase):
         r = self.client.get(reverse("administracion:panel_admin"))
         self.assertContains(r, "Sí, cerrar sesión")
 
-    def test_perdonar_penalizacion(self):
-        u = User.objects.create_user("ana", "ana@example.com", "clave12345")
-        c = Cliente.objects.create(user=u, nombre="Ana", email="ana@example.com",
-                                   inasistencias=2, penalizado_hasta=timezone.localdate())
-        self.client.get(reverse("administracion:perdonar_penalizacion", args=[c.id]))
-        c.refresh_from_db()
-        self.assertEqual((c.inasistencias, c.penalizado_hasta), (0, None))
-        self.assertEqual(self.client.get(reverse("inventario:dashboard")).status_code, 200)

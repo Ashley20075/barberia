@@ -108,3 +108,28 @@ class VistasInventarioTests(TestCase):
         r = self.client.get(reverse('inventario:reporte_pdf'))
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.content.startswith(b'%PDF'))
+
+
+class StockMinimoYAjusteTests(TestCase):
+    def test_no_se_crea_producto_con_stock_por_debajo_del_minimo(self):
+        f = ProductoForm({'nombre': 'Cera', 'stock_actual': 4, 'stock_minimo': 5,
+                          'stock_maximo': 20, 'precio_unitario': 1})
+        self.assertFalse(f.is_valid())
+        self.assertIn('stock_actual', f.errors)
+
+    def test_producto_con_stock_valido_se_crea(self):
+        f = ProductoForm({'nombre': 'Cera', 'stock_actual': 5, 'stock_minimo': 5,
+                          'stock_maximo': 20, 'precio_unitario': 1})
+        self.assertTrue(f.is_valid(), f.errors)
+
+    def test_el_formulario_de_movimiento_ofrece_ajuste(self):
+        opciones = [c[0] for c in MovimientoForm().fields['tipo'].choices]
+        self.assertIn('AJUSTE', opciones)
+
+    def test_ajuste_fija_el_stock_y_exige_motivo(self):
+        p = Producto.objects.create(nombre='Gel', stock_actual=10, stock_minimo=5, stock_maximo=20)
+        with self.assertRaises(ValueError):
+            registrar_movimiento(p, 'AJUSTE', 8)
+        m = registrar_movimiento(p, 'AJUSTE', 8, nota='Conteo físico')
+        p.refresh_from_db()
+        self.assertEqual((p.stock_actual, m.stock_anterior, m.stock_nuevo), (8, 10, 8))

@@ -12,7 +12,7 @@ from notificaciones.utils import notificar, usuario_de_cliente
 class Command(BaseCommand):
     help = (
         "Avisa al cliente que su cita es mañana y que ya terminó el plazo "
-        "para cancelarla sin penalización (24 h antes). Ejecutar cada hora."
+        "para cancelarla (24 h antes). Ejecutar cada hora."
     )
 
     MARCA = "plazo para cancelar"
@@ -40,8 +40,8 @@ class Command(BaseCommand):
             notificar(
                 usuario,
                 f"⏰ Tu cita es el {cita.fecha.strftime('%d/%m/%Y')} a las {cita.hora}. "
-                f"El {self.MARCA} sin penalización termina pronto: "
-                f"después ya no podrás cancelar y no asistir tendrá penalización.",
+                f"El {self.MARCA} para cancelar termina pronto: "
+                f"después ya no podrás cancelar tu cita.",
                 cita=cita,
             )
             enviados += 1

@@ -55,16 +55,19 @@
             {% endfor %}
         {% endif %}
 
-        <div class="card-custom admin-agenda">
-            <div class="card-header-custom">
-                <span><i class="bi bi-calendar-plus"></i> Nueva cita</span>
-            </div>
-            <div class="card-body p-4">
+        <div class="row justify-content-center">
+        <div class="col-md-9">
+        <div class="form-turno mb-5" id="formularioTurno">
+            <h4 class="text-yellow mb-4"><i class="bi bi-calendar-plus"></i> Nueva cita</h4>
                 <form method="POST" id="formAgendarAdmin">
                     {% csrf_token %}
 
-                    <!-- Paso 1: tipo de cliente -->
-                    <label class="form-label-custom mb-2">👤 1. Cliente</label>
+                    <!-- Cliente (función exclusiva del administrador) -->
+                    <section class="nc-bloque" aria-labelledby="ncTituloCliente">
+                    <h5 class="nc-seccion" id="ncTituloCliente"><i class="bi bi-person"></i> Cliente</h5>
+                    <p class="small text-light-brown mb-3">
+                        <i class="bi bi-info-circle"></i> Elige un cliente registrado o crea la cita para alguien sin cuenta. Después sigue los mismos pasos que ve el cliente: corte, adicionales, barbero, fecha y horario.
+                    </p>
                     <div class="tipo-cliente">
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="tipo_cliente" id="tipoRegistrado"
@@ -82,7 +85,7 @@
 
                     <div id="bloqueClienteRegistrado" class="mb-4">
                         <select name="cliente" id="cliente" class="form-select bg-dark-input">
-                            <option value="">Elegí un cliente</option>
+                            <option value="">Elige un cliente</option>
                             {% for cliente in clientes %}
                             <option value="{{ cliente.id }}">
                                 {{ cliente.nombre }}{% if not cliente.registrado %} (sin cuenta){% endif %}
@@ -116,9 +119,12 @@
                         </div>
                     </div>
 
-                    <!-- Paso 2: servicio y adicionales -->
-                    <h6 class="paso-titulo">✂️ 2. Servicio</h6>
-                    <div class="nc-opciones nc-opciones-cortes" role="radiogroup">
+                    </section>
+
+                    <!-- Corte -->
+                    <section class="nc-bloque" aria-labelledby="ncTituloCorte">
+                    <h5 class="nc-seccion" id="ncTituloCorte"><i class="bi bi-scissors"></i> Elige el corte</h5>
+                    <div class="nc-opciones nc-opciones-cortes" role="radiogroup" aria-labelledby="ncTituloCorte">
                         {% for servicio in servicios %}
                         <div class="nc-opcion">
                             <input class="nc-input servicio-radio" type="radio" name="servicio"
@@ -138,9 +144,12 @@
                         </div>
                         {% endfor %}
                     </div>
+                    </section>
 
-                    <h6 class="paso-titulo">➕ Adicionales <span class="nc-opcional">Opcional</span></h6>
-                    <div class="nc-opciones nc-opciones-extras" role="group">
+                    <!-- Adicionales -->
+                    <section class="nc-bloque" aria-labelledby="ncTituloExtras">
+                    <h5 class="nc-seccion" id="ncTituloExtras"><i class="bi bi-plus-circle"></i> Adicionales <span class="nc-opcional">Opcional</span></h5>
+                    <div class="nc-opciones nc-opciones-extras" role="group" aria-labelledby="ncTituloExtras">
                         {% for nombre, icono in extras_admin %}
                         <div class="nc-opcion">
                             <input class="nc-input" type="checkbox" name="adicionales" value="{{ nombre }}"
@@ -162,20 +171,42 @@
                         </div>
                     </div>
 
-                    <!-- Paso 3: barbero -->
-                    <label class="form-label-custom mb-2">💈 3. Barbero</label>
-                    <select class="form-select bg-dark-input mb-4" name="barbero" id="barbero">
-                        {% for barbero in barberos %}
-                        <option value="{{ barbero.id }}" data-dias-laborales="{{ barbero.get_dias_laborales_list|join:',' }}">
-                            {{ barbero.nombre }} - {{ barbero.especialidad }}
-                        </option>
-                        {% endfor %}
-                    </select>
+                    </section>
 
-                    <!-- Paso 4: fecha y hora -->
-                    <div class="row g-4 mb-4">
+                    <!-- Barbero -->
+                    <section class="nc-bloque" aria-labelledby="ncTituloBarbero">
+                    <h5 class="nc-seccion" id="ncTituloBarbero"><i class="bi bi-person-badge"></i> Barbero</h5>
+                    <div class="nc-opciones nc-opciones-cortes" role="radiogroup" aria-labelledby="ncTituloBarbero">
+                        {% for barbero in barberos %}
+                        <div class="nc-opcion">
+                            <input class="nc-input" type="radio" name="barbero"
+                                value="{{ barbero.id }}" id="barbero{{ barbero.id }}"
+                                data-dias-laborales="{{ barbero.get_dias_laborales_list|join:',' }}" data-dia-descanso="{{ barbero.dia_descanso }}" data-barbero-nombre="{{ barbero.nombre|escapejs }}" {% if forloop.first %}checked{% endif %}>
+                            <label class="nc-card nc-card-barbero" for="barbero{{ barbero.id }}">
+                                {% if barbero.imagen_url %}
+                                <span class="nc-icono nc-icono-foto"><img src="{{ barbero.imagen_url }}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+                                {% else %}
+                                <span class="nc-icono"><i class="bi bi-person-fill"></i></span>
+                                {% endif %}
+                                <span class="nc-texto">
+                                    <span class="nc-nombre">{{ barbero.nombre }}</span>
+                                    <span class="nc-desc">{{ barbero.especialidad }}</span>
+                                </span>
+                                <span class="nc-lado">
+                                    <span class="nc-marca nc-marca-radio"><i class="bi bi-check-lg"></i></span>
+                                </span>
+                            </label>
+                        </div>
+                        {% empty %}
+                        <p class="text-light-brown mb-0">No hay barberos disponibles por ahora.</p>
+                        {% endfor %}
+                    </div>
+                    </section>
+
+                    <!-- Fecha y horario -->
+                    <div class="row g-4 nc-bloque">
                         <div class="col-md-6">
-                            <label class="form-label-custom">📅 4. Fecha</label>
+                            <span class="nc-seccion"><i class="bi bi-calendar3"></i> Fecha</span>
                             <div class="calendario-turnos" id="calendarioTurnos">
                                 <div class="calendario-cabecera">
                                     <button type="button" class="calendario-nav" id="mesAnterior" aria-label="Mes anterior">
@@ -200,13 +231,16 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label-custom">⏰ Horarios</label>
+                            <span class="nc-seccion"><i class="bi bi-clock"></i> Horarios</span>
                             <input type="hidden" name="hora" id="hora" required>
                             <div class="horarios-turnos" id="horariosTurnos">
                                 <div class="horarios-vacio">
                                     <i class="bi bi-calendar2-week"></i>
-                                    <span>Selecciona primero una fecha.</span>
+                                    <span>Selecciona primero una fecha y un barbero.</span>
                                 </div>
+                            </div>
+                            <div class="mt-2 small text-light-brown">
+                                <i class="bi bi-info-circle"></i> Los horarios tachados no se pueden reservar. Si el turno que busca el cliente está ocupado, elige otro horario u otro barbero.
                             </div>
                         </div>
                     </div>
@@ -232,7 +266,8 @@
                         </div>
                     </div>
                 </form>
-            </div>
+        </div>
+        </div>
         </div>
 
     </div>
@@ -242,7 +277,14 @@
 
 const fechaInput = document.getElementById("fecha");
 const horaInput = document.getElementById("hora");
-const barberoInput = document.getElementById("barbero");
+const barberoInput = {
+    selectedIndex: 0,
+    get options() { return [document.querySelector("input[name='barbero']:checked")]; },
+    get value() { return document.querySelector("input[name='barbero']:checked")?.value || ""; },
+    addEventListener(tipo, fn) {
+        document.querySelectorAll("input[name='barbero']").forEach(r => r.addEventListener(tipo, fn));
+    }
+};
 const calendarioDias = document.getElementById("calendarioDias");
 const calendarioMes = document.getElementById("calendarioMes");
 const calendarioAnio = document.getElementById("calendarioAnio");

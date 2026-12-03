@@ -58,49 +58,19 @@ class InasistenciaTests(BaseCitas):
     def test_no_se_puede_marcar_antes_de_la_hora(self):
         cita = self.cita(5)
         with self.assertRaises(InasistenciaInvalida):
+            marcar_no_asistio(cita, "barbero")
+
+    def test_solo_se_registra_la_ausencia_del_barbero(self):
+        cita = self.cita(-1)
+        with self.assertRaises(InasistenciaInvalida):
             marcar_no_asistio(cita, "cliente")
-
-    def test_primera_falta_es_advertencia_y_segunda_bloquea(self):
-        c1 = self.cita(-3)
-        marcar_no_asistio(c1, "cliente")
-        self.cliente.refresh_from_db()
-        self.assertEqual(self.cliente.inasistencias, 1)
-        self.assertFalse(self.cliente.penalizado)
-        self.assertEqual(c1.estado, "NoAsistio")
-
-        c2 = self.cita(-2)
-        marcar_no_asistio(c2, "cliente")
-        self.cliente.refresh_from_db()
-        self.assertTrue(self.cliente.penalizado)
-        self.assertEqual(self.cliente.penalizado_hasta, self.hoy + timedelta(days=7))
-
-    def test_cliente_penalizado_no_puede_agendar(self):
-        self.cliente.penalizado_hasta = self.hoy + timedelta(days=3)
-        self.cliente.save()
-        self.client.force_login(self.u_cliente)
-        d = self.dia_laboral(2)
-        self.client.post(reverse("agendar_cita"), {
-            "servicio": self.servicio.id, "barbero": self.barbero.id,
-            "fecha": (self.hoy + timedelta(days=d)).isoformat(), "hora": "10:00 AM", "duracion_total": 40,
-        })
-        self.assertFalse(Cita.objects.filter(estado="Pendiente").exists())
 
     def test_falta_del_barbero_compensa_con_cupon_y_avisa_al_admin(self):
         cita = self.cita(-1)
         marcar_no_asistio(cita, "barbero")
         self.cliente.refresh_from_db()
-        self.barbero.refresh_from_db()
         self.assertEqual(self.cliente.recompensas_disponibles, 1)
-        self.assertEqual(self.barbero.inasistencias, 1)
-        self.assertEqual(self.cliente.inasistencias, 0)
         self.assertTrue(Notificacion.objects.filter(usuario=self.admin).exists())
-
-    def test_barbero_marca_desde_su_panel(self):
-        cita = self.cita(-1)
-        self.client.force_login(self.u_barbero)
-        self.client.get(reverse("barberos:cliente_no_asistio", args=[cita.id]))
-        cita.refresh_from_db()
-        self.assertEqual((cita.estado, cita.falta_de), ("NoAsistio", "cliente"))
 
     def test_admin_marca_desde_su_panel(self):
         cita = self.cita(-1)
@@ -110,7 +80,7 @@ class InasistenciaTests(BaseCitas):
         self.assertEqual((cita.estado, cita.falta_de), ("NoAsistio", "barbero"))
 
     def test_paneles_cargan_con_citas_no_asistidas(self):
-        marcar_no_asistio(self.cita(-1), "cliente")
+        marcar_no_asistio(self.cita(-1), "barbero")
         for user, url in [(self.u_cliente, "panel_cliente"), (self.u_barbero, "barberos:panel_barbero"),
                           (self.admin, "administracion:panel_admin")]:
             self.client.force_login(user)
@@ -144,16 +114,6 @@ class ListaDeEsperaTests(BaseCitas):
         # el segundo sigue esperando
         self.assertTrue(SuscripcionTurno.objects.filter(usuario=self.u3).exists())
         self.assertFalse(SuscripcionTurno.objects.filter(usuario=self.u2).exists())
-
-    def test_se_salta_al_penalizado(self):
-        self.cliente2.penalizado_hasta = self.hoy + timedelta(days=5)
-        self.cliente2.save()
-        self.esperar(self.u2)
-        self.esperar(self.u3)
-        self.cita_ocupada.estado = "Cancelada"
-        self.cita_ocupada.save()
-        self.assertTrue(Cita.objects.filter(cliente=self.cliente3, estado="Pendiente").exists())
-        self.assertFalse(Cita.objects.filter(cliente=self.cliente2, estado="Pendiente").exists())
 
     def test_endpoint_guarda_servicio_en_la_lista(self):
         self.client.force_login(self.u2)

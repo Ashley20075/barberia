@@ -1,6 +1,10 @@
 from django import forms
 from .models import Producto, MovimientoInventario
 
+# Stock mínimo con el que se puede registrar un producto nuevo.
+STOCK_MINIMO_PERMITIDO = 5
+
+
 class ProductoForm(forms.ModelForm):
     class Meta:
         model = Producto
@@ -26,7 +30,20 @@ class ProductoForm(forms.ModelForm):
         if self.instance and self.instance.pk:
             self.fields['stock_actual'].disabled = True
             self.fields['stock_actual'].required = False
-            self.fields['stock_actual'].help_text = 'Para cambiar el stock registra una entrada o una salida..'
+            self.fields['stock_actual'].help_text = 'Para cambiar el stock registra una entrada, una salida o un ajuste.'
+
+    def clean(self):
+        data = super().clean()
+        # Un producto nuevo no puede crearse con stock por debajo del mínimo.
+        if not (self.instance and self.instance.pk):
+            stock = data.get('stock_actual')
+            piso = max(data.get('stock_minimo') or STOCK_MINIMO_PERMITIDO, STOCK_MINIMO_PERMITIDO)
+            if stock is not None and stock < piso:
+                self.add_error(
+                    'stock_actual',
+                    f'El stock inicial no puede ser menor al mínimo permitido ({piso} unidades).'
+                )
+        return data
 
     def clean_stock_minimo(self):
         valor = self.cleaned_data.get('stock_minimo')
@@ -52,11 +69,6 @@ class MovimientoForm(forms.ModelForm):
             'nota': forms.Textarea(attrs={'class': 'form-control bg-dark-input', 'rows': 2, 'placeholder': 'Observaciones del movimiento'}),
         }
 
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            # El ajuste de stock ya no se ofrece aquí: solo entradas y salidas.
-            self.fields['tipo'].choices = [c for c in self.fields['tipo'].choices if c[0] != 'AJUSTE']
-    
     def clean(self):
         data = super().clean()
         tipo = data.get('tipo')

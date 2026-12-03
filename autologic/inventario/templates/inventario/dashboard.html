@@ -766,7 +766,8 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label-custom">Stock inicial *</label>
-                                <input type="number" name="stock_actual" class="form-control bg-dark-input" required min="0" value="0">
+                                <input type="number" name="stock_actual" class="form-control bg-dark-input" required min="5" value="5">
+                                <small class="text-light-brown">Mínimo 5 unidades (no puede ser menor al stock mínimo).</small>
                                 <small class="text-light-brown">Quedará en el historial como entrada inicial.</small>
                             </div>
                             <div class="col-md-6 mb-3">
@@ -870,19 +871,29 @@
 
                     <div class="modal-body">
 
-                        <div class="alert alert-info bg-dark text-light-brown border-warning">
-                            <i class="bi bi-info-circle"></i>
-                            Producto: <strong class="text-yellow" id="movimientoProductoNombre"></strong>
+                        <div class="mov-info">
+                            <i class="bi bi-box-seam"></i>
+                            Producto: <strong class="mov-nombre" id="movimientoProductoNombre"></strong>
                             <br>
-                            Stock actual: <strong class="text-white" id="movimientoStockActual"></strong>
+                            Stock actual: <strong id="movimientoStockActual"></strong>
                             &nbsp;·&nbsp; Mín: <strong id="movimientoMin"></strong> · Máx: <strong id="movimientoMax"></strong>
                         </div>
+
+                        <ul class="mov-guia" id="movimientoGuia" aria-label="Qué hace cada tipo de movimiento">
+                            <li data-tipo="ENTRADA"><i class="bi bi-box-arrow-in-down"></i>
+                                <span><strong>Entrada:</strong> suma unidades al stock cuando compras o repones producto (de 5 a 20 por entrada).</span></li>
+                            <li data-tipo="SALIDA"><i class="bi bi-box-arrow-up"></i>
+                                <span><strong>Salida:</strong> resta unidades cuando el producto se vende, se usa o se retira.</span></li>
+                            <li data-tipo="AJUSTE"><i class="bi bi-sliders"></i>
+                                <span><strong>Ajuste:</strong> corrige el stock al número real que contaste (conteo físico, producto dañado o perdido). Pide un motivo.</span></li>
+                        </ul>
 
                         <div class="mb-3">
                             <label class="form-label-custom">Tipo de movimiento *</label>
                             <select name="tipo" id="movimientoTipo" class="form-select bg-dark-input" required>
                                 <option value="ENTRADA">📥 Entrada (Agregar stock)</option>
                                 <option value="SALIDA">📤 Salida (Quitar stock)</option>
+                                <option value="AJUSTE">🛠️ Ajuste (Fijar el stock exacto)</option>
                             </select>
                         </div>
 
@@ -1023,16 +1034,23 @@
             const prev = document.getElementById('movimientoPreview');
             const ayuda = document.getElementById('movimientoAyudaCantidad');
             document.getElementById('movimientoBloqueProveedor').classList.toggle('d-none', tipo !== 'ENTRADA');
-            cant.min = tipo === 'ENTRADA' ? 5 : 1;
+            const esAjuste = tipo === 'AJUSTE';
+            document.querySelectorAll('#movimientoGuia li').forEach(function (li) { li.classList.toggle('activa', li.dataset.tipo === tipo); });
+            document.getElementById('movimientoLabelCantidad').textContent = esAjuste ? 'Nuevo stock total *' : 'Cantidad *';
+            document.getElementById('movimientoLabelNota').textContent = esAjuste ? 'Motivo del ajuste * (conteo físico, producto dañado o perdido)' : 'Nota (opcional)';
+            document.getElementById('movimientoNota').required = esAjuste;
+            cant.min = tipo === 'ENTRADA' ? 5 : (esAjuste ? 0 : 1);
             // Sin atributo max: el navegador lanzaba "El valor mínimo debe ser inferior al máximo".
             // Los límites se validan abajo (mensaje) y en el servidor.
             cant.removeAttribute('max');
             ayuda.textContent = tipo === 'ENTRADA'
                 ? 'Unidades que ingresan (compra/reposición): mínimo 5 y máximo 20 por entrada.'
-                : 'Unidades vendidas o retiradas. No puede superar el stock.';
+                : esAjuste
+                    ? 'Escribe cuántas unidades hay realmente ahora (entre 0 y el máximo). El cambio queda en el historial con su motivo.'
+                    : 'Unidades vendidas o retiradas. No puede superar el stock.';
             const v = parseInt(cant.value, 10);
             if (isNaN(v)) { cant.setCustomValidity(''); prev.classList.add('d-none'); return; }
-            const nuevo = tipo === 'ENTRADA' ? movState.stock + v : movState.stock - v;
+            const nuevo = tipo === 'ENTRADA' ? movState.stock + v : (esAjuste ? v : movState.stock - v);
             // Si por alguna razon no se conoce el maximo (0 o vacio), no se bloquea
             // el formulario: el servidor valida el limite de todos modos.
             const maxConocido = movState.max > 0;
@@ -1043,6 +1061,7 @@
             cant.setCustomValidity(fueraRangoEntrada ? msgEntrada
                 : invalido
                     ? (tipo === 'SALIDA' ? 'No puedes sacar más unidades de las que hay (' + movState.stock + ').'
+                        : esAjuste ? 'El stock ajustado debe estar entre 0 y ' + movState.max + '.'
                         : 'El stock resultante debe estar entre 0 y ' + movState.max + '.')
                     : '');
             prev.classList.remove('d-none');

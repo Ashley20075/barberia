@@ -147,6 +147,14 @@ def recuperar_contrasena(request):
         # Se devuelven los datos escritos para no vaciar el formulario.
         datos = {"email": email, "cedula": cedula}
 
+        if not email:
+            messages.error(request, "❌ Debes escribir tu correo electrónico.")
+            return render(request, "recuperar_contrasena.html", datos)
+
+        if not cedula:
+            messages.error(request, "❌ Debes escribir tu cédula.")
+            return render(request, "recuperar_contrasena.html", datos)
+
         try:
             validate_email(email)
         except ValidationError:
@@ -195,8 +203,12 @@ def cambiar_contrasena(request):
         return redirect("recuperar_contrasena")
 
     if request.method == "POST":
-        password = request.POST.get("password")
-        confirm_password = request.POST.get("confirm_password")
+        password = request.POST.get("password") or ""
+        confirm_password = request.POST.get("confirm_password") or ""
+
+        if not password or not confirm_password:
+            messages.error(request, "❌ Debes escribir y confirmar la nueva contraseña.")
+            return render(request, "cambiar_contrasena.html")
 
         if password != confirm_password:
             messages.error(request, "Las contraseñas no coinciden.")

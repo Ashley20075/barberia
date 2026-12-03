@@ -874,9 +874,12 @@ document.addEventListener('DOMContentLoaded', function () {
         if (bloques.length < 4 || !resumen) { return; }
 
         // Orden pedido: servicio -> barbero -> fecha y hora -> adicionales -> confirmar
-        var pasos = [bloques[0], bloques[2], bloques[3], bloques[1], resumen];
+        // El administrador trae un bloque más al inicio: Cliente (para quién es la cita).
+        var extraAdmin = bloques.length >= 5 ? 1 : 0;
+        var pasos = [bloques[extraAdmin], bloques[extraAdmin + 2], bloques[extraAdmin + 3], bloques[extraAdmin + 1], resumen];
         var nombres = ['Servicio', 'Barbero', 'Fecha y hora', 'Adicionales', 'Confirmar'];
-        pasos.slice(0, 4).forEach(function (p) { form.insertBefore(p, resumen); });
+        if (extraAdmin) { pasos.unshift(bloques[0]); nombres.unshift('Cliente'); }
+        pasos.slice(0, -1).forEach(function (p) { form.insertBefore(p, resumen); });
 
         var progreso = document.createElement('div');
         progreso.className = 'wiz-progreso';
@@ -903,7 +906,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var totalEl = nav.querySelector('.wiz-total');
         var actual = 0;
 
-        function mostrar(i) {
+        function mostrar(i, sinScroll) {
             actual = Math.max(0, Math.min(pasos.length - 1, i));
             pasos.forEach(function (p, k) { p.style.display = (k === actual) ? '' : 'none'; });
             progreso.querySelector('.wiz-barra-llena').style.width = ((actual + 1) / pasos.length * 100) + '%';
@@ -917,7 +920,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (ultimo) { rellenarDetalle(); }
             pasoTxt.textContent = 'Paso ' + (actual + 1) + ' de ' + pasos.length + ' · ' + nombres[actual];
             actualizarTotal();
-            irAlFormulario();
+            if (!sinScroll) { irAlFormulario(); }
         }
         function irAlFormulario() {
             var y = cont.getBoundingClientRect().top + window.pageYOffset - 84;
@@ -962,7 +965,16 @@ document.addEventListener('DOMContentLoaded', function () {
             function li(icono, titulo, texto) {
                 return '<li><i class="bi ' + icono + '"></i><span><small>' + titulo + '</small>' + texto + '</span></li>';
             }
-            detalle.innerHTML =
+            var filaCliente = '';
+            if (extraAdmin) {
+                var nuevo = document.getElementById('tipoNuevo');
+                var selCli = document.getElementById('cliente');
+                var nomCli = (nuevo && nuevo.checked)
+                    ? ((document.getElementById('cliente_nuevo_nombre') || {}).value || '-')
+                    : ((selCli && selCli.value) ? selCli.options[selCli.selectedIndex].text.trim() : '-');
+                filaCliente = li('bi-person', 'Cliente', nomCli);
+            }
+            detalle.innerHTML = filaCliente +
                 li('bi-scissors', 'Servicio', nomServ) +
                 li('bi-person-fill', 'Barbero', barb ? (barb.dataset.barberoNombre || '') : '-') +
                 li('bi-calendar-event', 'Fecha', fechaTxt) +
@@ -973,6 +985,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function validar() {
             var paso = pasos[actual];
+            if (paso.querySelector('#tipoRegistrado')) {
+                var esNuevo = document.getElementById('tipoNuevo').checked;
+                if (esNuevo && !(document.getElementById('cliente_nuevo_nombre').value || '').trim()) {
+                    avisar('Escribe el nombre del cliente para continuar.'); return false;
+                }
+                if (!esNuevo && !document.getElementById('cliente').value) {
+                    avisar('Elige un cliente para continuar.'); return false;
+                }
+            }
             var campos = paso.querySelectorAll('input:required, select:required, textarea:required');
             for (var i = 0; i < campos.length; i++) {
                 var c = campos[i];
@@ -983,9 +1004,10 @@ document.addEventListener('DOMContentLoaded', function () {
             return true;
         }
         // Paso de adicionales: "Ninguno" es una opción más, igual que las demás.
-        var pasoExtras = pasos[3];
+        var pasoExtras = pasos[pasos.length - 2];
         var gridExtras = pasoExtras.querySelector('.nc-opciones-extras');
         var checksExtras = Array.prototype.slice.call(pasoExtras.querySelectorAll('input[name="adicionales"]'));
+        var ningunoPropio = document.getElementById('chkNingunoAdmin');   // la página del administrador ya trae el suyo
         var optNinguno = document.createElement('div');
         optNinguno.className = 'nc-opcion';
         optNinguno.innerHTML = '<input class="nc-input" type="checkbox" id="chkNinguno" checked>' +
@@ -993,8 +1015,8 @@ document.addEventListener('DOMContentLoaded', function () {
             '<span class="nc-marca nc-marca-check"><i class="bi bi-check-lg"></i></span>' +
             '<span class="nc-nombre">Ninguno</span>' +
             '<span class="nc-precio-extra nc-sin-costo">+$0</span></label>';
-        if (gridExtras) { gridExtras.appendChild(optNinguno); }
-        var chkNinguno = optNinguno.querySelector('input');
+        if (gridExtras && !ningunoPropio) { gridExtras.appendChild(optNinguno); }
+        var chkNinguno = ningunoPropio || optNinguno.querySelector('input');
         function sincronizarNinguno() { chkNinguno.checked = !checksExtras.some(function (c) { return c.checked; }); }
         chkNinguno.addEventListener('change', function () {
             checksExtras.forEach(function (c) {
@@ -1015,7 +1037,10 @@ document.addEventListener('DOMContentLoaded', function () {
         nav.querySelector('.wiz-cancelar-link').addEventListener('click', function () {
             if (inputCupon) { inputCupon.value = '0'; }
             modoAgendando(false);
-            var b = document.getElementById('btnCancelarForm'); if (b) { b.click(); }
+            var b = document.getElementById('btnCancelarForm');
+            if (b) { b.click(); return; }
+            var volver = form.querySelector('.nc-acciones a[href]');
+            if (volver) { window.location.href = volver.href; }
         });
         var bCupon = document.getElementById('btnUsarCupon');
         if (bCupon) {
@@ -1041,7 +1066,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 e.preventDefault(); bSig.click();
             }
         });
-        mostrar(0);
+        // Sin botón "Agendar cita" (pantalla del administrador) el asistente arranca abierto.
+        if (!document.getElementById('btnAgendar')) { modoAgendando(true); }
+        mostrar(0, true);
     });
 })();
 

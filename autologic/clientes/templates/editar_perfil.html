@@ -207,7 +207,7 @@
                         {% endfor %}
                         {% endif %}
 
-                        <form method="POST" enctype="multipart/form-data">
+                        <form method="POST" enctype="multipart/form-data" novalidate>
                             {% csrf_token %}
 
                             <!-- ===== Foto de perfil ===== -->

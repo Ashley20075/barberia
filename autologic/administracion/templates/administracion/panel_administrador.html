@@ -464,11 +464,6 @@ body.light-mode #modalEditarInicio .form-select {
                                     {% endif %}
 
                                     {# Segundo botón: activar/desactivar, siempre visible. #}
-                                    {% if u.cliente and u.cliente.inasistencias %}
-                                    <a href="{% url 'administracion:perdonar_penalizacion' u.cliente.id %}" class="btn btn-sm btn-volver mt-1" title="Quitar faltas y penalización" data-confirmar="¿Quitar las {{ u.cliente.inasistencias }} falta(s) y la penalización de {{ u.username }}?" data-confirmar-titulo="Perdonar penalización" data-confirmar-boton="Sí, perdonar">
-                                        <i class="bi bi-heart-pulse"></i> Perdonar faltas ({{ u.cliente.inasistencias }})
-                                    </a>
-                                    {% endif %}
                                     {% if u.is_active %}
                                     <a href="{% url 'administracion:desactivar_usuario' u.id %}" class="btn btn-sm btn-danger mt-1" data-confirmar="¿Deseas desactivar este usuario? Se conservarán sus datos y citas." data-confirmar-titulo="Desactivar usuario" data-confirmar-boton="Sí, desactivar" data-confirmar-peligro>
                                         <i class="bi bi-person-x"></i> Desactivar
@@ -529,9 +524,6 @@ body.light-mode #modalEditarInicio .form-select {
                         {% endif %}
                         <div class="d-flex gap-1 flex-wrap justify-content-end">
                             {% if cita.puede_inasistencia %}
-                            <a href="{% url 'administracion:marcar_inasistencia' cita.id 'cliente' %}" class="btn btn-sm btn-warning" title="Registrar que el cliente no asistió" data-confirmar="¿El cliente no asistió? Se aplicará la penalización." data-confirmar-titulo="Cliente no asistió" data-confirmar-boton="Sí, no asistió" data-confirmar-peligro>
-                                <i class="bi bi-person-x"></i> Cliente faltó
-                            </a>
                             <a href="{% url 'administracion:marcar_inasistencia' cita.id 'barbero' %}" class="btn btn-sm btn-volver" title="Registrar que el barbero no asistió" data-confirmar="¿El barbero no asistió? El cliente recibirá un cupón de corte gratis." data-confirmar-titulo="Barbero no asistió" data-confirmar-boton="Sí, no asistió" data-confirmar-peligro>
                                 <i class="bi bi-scissors"></i> Barbero faltó
                             </a>
@@ -613,7 +605,7 @@ body.light-mode #modalEditarInicio .form-select {
                         <span class="badge bg-info text-dark">Finalizada</span>
                         {% if cita.resena %}<span class="resena-mia ms-1" title="Calificación del cliente">{% for n in "12345" %}<i class="bi bi-star-fill{% if forloop.counter > cita.resena.puntuacion %} apagada{% endif %}"></i>{% endfor %}</span>{% endif %}
                     {% elif cita.estado == "NoAsistio" %}
-                        <span class="badge bg-warning text-dark">{% if cita.falta_de == "barbero" %}Barbero no asistió{% else %}Cliente no asistió{% endif %}</span>
+                        <span class="badge bg-warning text-dark">Barbero no asistió</span>
                     {% else %}
                         <span class="badge bg-danger">Cancelada</span>
                     {% endif %}

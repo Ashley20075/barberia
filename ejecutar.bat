@@ -1,50 +1,47 @@
 
+
 @echo off
 setlocal EnableExtensions
-title BarberSpringfield - Iniciando sistema
+title Barber Springfield - Autologic
 chcp 65001 >nul
 
-REM === 1. Definir Python portable ===
-set "PY=%~dp0WPy64-313180\python\python.exe"
+echo ==========================================
+echo       BARBER SPRINGFIELD - AUTOLOGIC
+echo ==========================================
+echo.
 
-if not exist "%PY%" (
-    echo [ERROR] No se encontro Python portable.
-    goto :fin
-)
-
-echo === 1. Python portable encontrado ===
-"%PY%" --version
-
-REM === 2. Entrar al proyecto Django ===
+REM 1. Entrar a la carpeta del proyecto
 cd /d "%~dp0autologic" || (
     echo [ERROR] No se encontro la carpeta autologic.
     goto :fin
 )
 
-REM === 3. Preparar entorno virtual ===
-echo.
-echo === 2. Preparando entorno virtual ===
+REM 2. Detectar el entorno virtual
+set "VPY=%CD%\.venv\Scripts\python.exe"
 
-set "VENV=venv"
+if exist "%VPY%" (
+    echo [OK] Entorno virtual encontrado.
+) else (
+    echo [ERROR] No se encontro el entorno virtual.
+    echo Creando entorno virtual...
+    py -3.13 -m venv .venv
 
-if exist ".venv\Scripts\python.exe" set "VENV=.venv"
+    if errorlevel 1 (
+        echo [ERROR] No se pudo crear el entorno virtual.
+        goto :fin
+    )
 
-if not exist "%VENV%\Scripts\python.exe" (
-    "%PY%" -m venv "%VENV%"
+    set "VPY=%CD%\.venv\Scripts\python.exe"
 )
 
-if not exist "%VENV%\Scripts\python.exe" (
-    echo [ERROR] No se pudo crear el entorno virtual.
-    goto :fin
-)
-
-set "VPY=%CD%\%VENV%\Scripts\python.exe"
-
-REM === 4. Instalar dependencias ===
+REM 3. Comprobar Python
 echo.
-echo === 3. Instalando librerias ===
+echo === Version de Python ===
+"%VPY%" --version
 
-"%VPY%" -m pip install --upgrade pip
+REM 4. Instalar dependencias
+echo.
+echo === Instalando dependencias ===
 "%VPY%" -m pip install -r requirements.txt
 
 if errorlevel 1 (
@@ -52,26 +49,27 @@ if errorlevel 1 (
     goto :fin
 )
 
-REM === 5. Migraciones ===
+REM 5. Aplicar migraciones
 echo.
-echo === 4. Aplicando migraciones ===
-
+echo === Aplicando migraciones ===
 "%VPY%" manage.py migrate
 
 if errorlevel 1 (
-    echo [ERROR] Error en las migraciones.
+    echo [ERROR] Error al aplicar migraciones.
     goto :fin
 )
 
-REM === 6. Iniciar servidor ===
+REM 6. Abrir navegador
 echo.
-echo === 5. Iniciando BarberSpringfield ===
+echo === Iniciando Autologic ===
 
-start "" /min cmd /c "ping -n 6 127.0.0.1 >nul & start http://127.0.0.1:8000/"
+start "" cmd /c "timeout /t 4 /nobreak >nul & start http://127.0.0.1:8000/"
 
+REM 7. Ejecutar Django
 "%VPY%" manage.py runserver 127.0.0.1:8000
 
 :fin
 echo.
+echo El proceso ha finalizado.
 pause
 endlocal

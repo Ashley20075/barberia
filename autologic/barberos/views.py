@@ -95,10 +95,7 @@ def panel_barbero(request):
         estado__in=['Pendiente', 'Confirmada']
     ).order_by('fecha', 'hora')
 
-    from citas.reglas import puede_marcar_inasistencia
     proximas_citas = list(proximas_citas)
-    for c in proximas_citas:
-        c.puede_inasistencia = puede_marcar_inasistencia(c)
 
     historial_citas = citas_base.filter(
         estado__in=['Finalizada', 'Cancelada', 'NoAsistio'],
@@ -279,31 +276,6 @@ def finalizar_cita(request, id):
 
     return redirect('barberos:panel_barbero')
 
-@login_required(login_url='login')
-def cliente_no_asistio(request, id):
-    """El barbero registra que el cliente no se presentó (penaliza al cliente)."""
-    from citas.asistencia import InasistenciaInvalida, marcar_no_asistio
-
-    cita = get_object_or_404(Cita, id=id)
-    barbero = Barbero.objects.filter(
-        email__iexact=request.user.email, activo=True, es_barbero=True
-    ).first()
-
-    if barbero is None or cita.barbero != barbero:
-        messages.error(request, '❌ No tienes permiso para registrar la inasistencia de esta cita.')
-        return redirect('barberos:panel_barbero')
-
-    try:
-        marcar_no_asistio(cita, 'cliente', por=request.user)
-        messages.success(
-            request,
-            f'✅ Se registró que {cita.cliente.nombre} no asistió. Se aplicó la penalización correspondiente.'
-        )
-    except InasistenciaInvalida as e:
-        messages.error(request, f'❌ {e}')
-    return redirect('barberos:panel_barbero')
-
-
 @login_required
 def lista_barberos(request):
     barberos = Barbero.objects.filter(activo=True, es_barbero=True)
@@ -343,12 +315,13 @@ def editar_perfil_barbero(request):
         nombre_completo = f'{nombre} {apellido}'.strip()
 
         # Validar los campos obligatorios.
-        if not all([nombre, apellido, cedula, telefono, email]):
-            messages.error(
-                request,
-                'Completa todos los campos obligatorios.'
-            )
-            return redirect('barberos:editar_perfil_barbero')
+        for valor, etiqueta in (
+            (nombre, 'tu nombre'), (apellido, 'tu apellido'), (cedula, 'tu cédula'),
+            (telefono, 'tu teléfono'), (email, 'tu correo electrónico'),
+        ):
+            if not valor:
+                messages.error(request, f'❌ Debes escribir {etiqueta}.')
+                return redirect('barberos:editar_perfil_barbero')
 
         # Validar el correo en otras cuentas de usuario.
         if User.objects.filter(email__iexact=email).exclude(
@@ -356,7 +329,7 @@ def editar_perfil_barbero(request):
         ).exists():
             messages.error(
                 request,
-                'Ese correo ya pertenece a otra cuenta.'
+                '❌ Este correo ya está registrado.'
             )
             return redirect('barberos:editar_perfil_barbero')
 

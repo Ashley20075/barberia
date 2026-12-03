@@ -23,11 +23,6 @@ def _intentar_asignar(s, cita_origen):
     cliente = Cliente.objects.filter(user=s.usuario).first()
     if cliente is None:
         return None, "tu cuenta no tiene perfil de cliente"
-    if cliente.penalizado:
-        return None, (
-            "estás penalizado por inasistencias hasta el "
-            f"{cliente.penalizado_hasta.strftime('%d/%m/%Y')}"
-        )
     try:
         inicio = datetime.strptime(s.hora, "%I:%M %p")
     except ValueError:

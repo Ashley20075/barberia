@@ -448,15 +448,18 @@ def asignar_barbero(request, id):
     if not user.email:
         messages.error(request, 'No se puede asignar el rol de barbero porque la cuenta no tiene correo electrónico.')
         return redirect('administracion:panel_admin')
+    if Barbero.objects.filter(email__iexact=user.email, es_barbero=True, activo=True).exists():
+        messages.warning(request, f'⚠️ El usuario "{user.username}" ya es barbero.')
+        return redirect('administracion:panel_admin')
     if not cedula:
-        messages.error(request, 'Ingresa la cédula para convertir esta cuenta en barbero.')
+        messages.error(request, f'❌ Para hacer barbero a "{user.username}" primero debes ingresar su cédula.')
         return redirect('administracion:panel_admin')
 
     try:
         with transaction.atomic():
             barbero = Barbero.objects.filter(email__iexact=user.email).first()
             if Barbero.objects.filter(cedula=cedula).exclude(pk=barbero.pk if barbero else None).exists():
-                messages.error(request, 'Esa cédula ya está registrada en otro barbero.')
+                messages.warning(request, '⚠️ Ya existe un barbero registrado con esa cédula.')
                 return redirect('administracion:panel_admin')
             if Cliente.objects.filter(cedula=cedula).exclude(user=user).exists():
                 messages.error(request, 'Esa cédula ya está asociada a otro cliente.')
@@ -493,7 +496,7 @@ def asignar_barbero(request, id):
                     cambios = True
                 if cambios:
                     cliente.save()
-        messages.success(request, f'¡Listo! {user.username} aparece en la tabla de barberos y puede ingresar como barbero.')
+        messages.success(request, f'✅ Usuario "{user.username}" ahora es barbero.')
     except IntegrityError:
         messages.error(request, 'No se pudo asignar el rol: la cédula ya está registrada en otro perfil.')
     except Exception as exc:
@@ -526,7 +529,7 @@ def quitar_barbero(request, id):
     # La cuenta sigue activa y puede continuar usando el sistema como cliente.
     messages.success(
         request,
-        f'El rol de barbero de "{perfil.nombre}" fue retirado. Su cuenta y sus citas anteriores se conservaron.'
+        f'✅ Usuario "{usuario.username}" ya no es barbero. Su cuenta y sus citas anteriores se conservaron.'
     )
     return redirect('administracion:panel_admin')
 
@@ -589,8 +592,16 @@ def crear_usuario(request):
     password = request.POST.get('password', '')
     confirm_password = request.POST.get('confirm_password', '')
 
-    if not all([nombre, apellido, cedula, telefono, email, password]):
-        messages.error(request, 'Completa todos los campos obligatorios.')
+    for valor, etiqueta in (
+        (nombre, 'el nombre'), (apellido, 'el apellido'), (cedula, 'la cédula'),
+        (telefono, 'el teléfono'), (email, 'el correo electrónico'),
+        (password, 'la contraseña'), (confirm_password, 'la confirmación de la contraseña'),
+    ):
+        if not valor:
+            messages.error(request, f'❌ Debes escribir {etiqueta}.')
+            return redirect('administracion:panel_admin')
+    if len(password) < 6:
+        messages.error(request, '❌ La contraseña debe tener al menos 6 caracteres.')
         return redirect('administracion:panel_admin')
     if password != confirm_password:
         messages.error(request, '❌ Las contraseñas no coinciden.')
@@ -612,7 +623,7 @@ def crear_usuario(request):
                 messages.success(request, 'La cuenta ya estaba creada y continúa pendiente de confirmación.')
                 messages.warning(request, 'No pudimos reenviar el correo. Revisa la conexión SMTP e inténtalo de nuevo.')
         else:
-            messages.error(request, '❌ Este correo ya está asociado a una cuenta activa.')
+            messages.error(request, '❌ Este correo ya está registrado.')
         return redirect('administracion:panel_admin')
     if Cliente.objects.filter(cedula=cedula).exists():
         messages.error(request, '❌ La cédula ya está registrada.')
@@ -848,28 +859,8 @@ def horarios_disponibles_editar(request):
     })
 
 @login_required
-def perdonar_penalizacion(request, id):
-    """El administrador quita la penalización y las faltas de un cliente."""
-    from clientes.models import Cliente
-    from notificaciones.utils import notificar, usuario_de_cliente
-
-    if not request.user.is_superuser:
-        messages.error(request, 'No tienes permisos para realizar esta acción.')
-        return redirect('administracion:panel_admin')
-
-    cliente = get_object_or_404(Cliente, id=id)
-    cliente.inasistencias = 0
-    cliente.penalizado_hasta = None
-    cliente.save(update_fields=['inasistencias', 'penalizado_hasta'])
-    notificar(usuario_de_cliente(cliente),
-              '✅ El administrador levantó tu penalización por inasistencias. Ya puedes agendar de nuevo.')
-    messages.success(request, f'✅ Se levantó la penalización de {cliente.nombre}.')
-    return redirect('administracion:panel_admin')
-
-
-@login_required
 def marcar_inasistencia(request, id, quien):
-    """El administrador registra que el cliente o el barbero no asistió a la cita."""
+    """El administrador registra que el barbero no asistió a la cita."""
     from citas.asistencia import InasistenciaInvalida, marcar_no_asistio
 
     if not request.user.is_superuser:
@@ -879,10 +870,7 @@ def marcar_inasistencia(request, id, quien):
     cita = get_object_or_404(Cita, id=id)
     try:
         marcar_no_asistio(cita, quien, por=request.user)
-        if quien == 'cliente':
-            messages.success(request, f'✅ Se registró la inasistencia de {cita.cliente.nombre} y se aplicó la penalización.')
-        else:
-            messages.success(request, '✅ Se registró la inasistencia del barbero y se compensó al cliente con un cupón.')
+        messages.success(request, '✅ Se registró la ausencia del barbero y se compensó al cliente con un cupón.')
     except InasistenciaInvalida as e:
         messages.error(request, f'❌ {e}')
     return redirect('administracion:panel_admin')
@@ -1097,6 +1085,17 @@ def agregar_producto(request):
     if request.method == 'POST':
         try:
             inicial = int(request.POST.get("stock") or 0)
+            try:
+                minimo_producto = int(request.POST.get("stock_minimo") or 5)
+            except ValueError:
+                minimo_producto = 5
+            piso = max(minimo_producto, 5)
+            if inicial < piso:
+                messages.error(request, f'❌ El stock mínimo permitido es de {piso} unidades: no puedes agregar un producto con menos.')
+                return redirect('administracion:panel_admin')
+            if inicial > 20:
+                messages.error(request, 'No se puede registrar más de 20 unidades de este producto.')
+                return redirect('administracion:panel_admin')
             producto = Producto(
                 nombre=request.POST.get("nombre"),
                 precio_unitario=request.POST.get("precio"),
@@ -1145,8 +1144,8 @@ def editar_producto(request, id):
 
         stock_cambio = nuevo_stock != producto.stock_actual
 
-        if stock_cambio and not (0 <= nuevo_stock <= producto.stock_maximo):
-            messages.error(request, f'❌ El stock debe estar entre 0 y {producto.stock_maximo} unidades.')
+        if stock_cambio and not (5 <= nuevo_stock <= 20):
+            messages.error(request, '❌ El stock debe estar entre 5 y 20 unidades.')
             return redirect('administracion:panel_admin')
 
         producto.nombre = request.POST.get('nombre')
@@ -1532,7 +1531,7 @@ def agendar_cita_admin(request):
             cedula_nueva = (request.POST.get("cliente_nuevo_cedula") or "").strip() or None
 
             if not nombre_nuevo:
-                messages.error(request, "❌ Escribí el nombre del cliente.")
+                messages.error(request, "❌ Escribe el nombre del cliente.")
                 return redirect("administracion:agendar_cita_admin")
 
             if cedula_nueva and Cliente.objects.filter(cedula=cedula_nueva).exists():
@@ -1549,7 +1548,7 @@ def agendar_cita_admin(request):
             try:
                 cliente = Cliente.objects.get(id=request.POST.get("cliente"))
             except (Cliente.DoesNotExist, ValueError, TypeError):
-                messages.error(request, "❌ Elegí un cliente válido.")
+                messages.error(request, "❌ Elige un cliente válido.")
                 return redirect("administracion:agendar_cita_admin")
 
         # -------------------------------------------------- Resto de datos

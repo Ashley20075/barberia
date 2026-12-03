@@ -4,7 +4,7 @@ register = template.Library()
 
 # (clave, etiqueta, icono, palabras clave) — el orden importa.
 CATEGORIAS = [
-    ('falta', 'Inasistencia', 'bi-person-x', ('no asist', 'falta n.')),
+    ('falta', 'Inasistencia', 'bi-person-x', ('no asist',)),
     ('resena', 'Calificación', 'bi-star-fill', ('calificó', 'calificación')),
     ('cupon', 'Cupón', 'bi-ticket-perforated', ('corte gratis', 'cupón', 'cupon', 'canje')),
     ('espera', 'Lista de espera', 'bi-hourglass-split', ('lo estabas siguiendo', 'lista de espera')),

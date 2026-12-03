@@ -146,7 +146,7 @@
 {% endif %}
 
         <!-- Perfil del cliente -->
-        <div class="row align-items-center mb-5">
+        <div class="row align-items-center mb-4">
             <div class="col-md-2 text-center text-md-start">
                 {% if cliente.foto_perfil %}
                     <img src="{{ cliente.foto_perfil.url }}" alt="{{ nombre }}"
@@ -157,38 +157,25 @@
                     </div>
                 {% endif %}
             </div>
-            <div class="col-md-7 text-center text-md-start mt-3 mt-md-0">
+            <div class="col-md-10 text-center text-md-start mt-3 mt-md-0">
                 <h1 class="display-6">¡Hola, {{ nombre }}! 👋</h1>
                 <p class="text-light-brown mb-2">
                     <i class="bi bi-star-fill text-yellow"></i> {{ proximos|length }} citas próximas 
                 </p>
             </div>
-            <div class="col-md-3 mt-3 mt-md-0">
-                <div class="perfil-acciones perfil-acciones--fila">
-                    <button class="btn btn-primary-custom" id="btnAgendar" {% if cliente.penalizado %}disabled title="Estás penalizado por inasistencias"{% endif %}>
-                        <i class="bi bi-calendar-plus"></i> Agendar cita
-                    </button>
-                    <a href="#turnos" class="btn btn-volver"><i class="bi bi-calendar-check"></i> Mis turnos</a>
-                </div>
-            </div>
         </div>
 
-        {% if cliente.penalizado %}
-        <div class="aviso-penalizacion" role="alert">
-            <i class="bi bi-exclamation-octagon-fill"></i>
-            <div>
-                <strong>Tienes una penalización por inasistencias.</strong>
-                No podrás agendar citas hasta el {{ cliente.penalizado_hasta|date:"d/m/Y" }}.
-                Llevas {{ cliente.inasistencias }} falta{{ cliente.inasistencias|pluralize }}.
-                Recuerda cancelar con al menos {{ horas_cancelacion }} horas de antelación si no puedes asistir.
+        <!-- Acciones principales: Agendar cita y Mis turnos -->
+        <div class="row justify-content-center">
+        <div class="col-md-9">
+            <div class="acciones-cliente">
+                <button type="button" class="btn btn-primary-custom" id="btnAgendar">
+                    <i class="bi bi-calendar-plus"></i> Agendar cita
+                </button>
+                <a href="#turnos" class="btn btn-volver"><i class="bi bi-calendar-check"></i> Mis turnos</a>
             </div>
         </div>
-        {% elif cliente.inasistencias %}
-        <div class="aviso-penalizacion aviso-penalizacion--suave" role="note">
-            <i class="bi bi-info-circle-fill"></i>
-            <div>Tienes {{ cliente.inasistencias }} inasistencia{{ cliente.inasistencias|pluralize }} registrada{{ cliente.inasistencias|pluralize }}. Una nueva falta puede bloquear tus reservas por varios días.</div>
         </div>
-        {% endif %}
 
         <!-- Google Calendar del cliente -->
         <div class="row justify-content-center">
@@ -200,7 +187,7 @@
                     Conectado con <strong>{{ cuenta_google.email_google }}</strong>. Tus citas se agregan a ESE Google Calendar (ábrelo con esa misma cuenta en
                     <a href="https://calendar.google.com/" target="_blank" rel="noopener" class="alert-link">calendar.google.com</a>).
                 {% else %}
-                    Conectá tu Google Calendar para que tus citas te aparezcan ahí automáticamente. Podés usar cualquier Gmail tuyo, no tiene que coincidir con tu correo de esta cuenta.
+                    Conecta tu Google Calendar para que tus citas aparezcan ahí automáticamente. Puedes usar cualquier Gmail tuyo; no tiene que coincidir con el correo de esta cuenta.
                 {% endif %}
             </div>
             {% if cuenta_google %}
@@ -934,7 +921,7 @@ btnAgendar.addEventListener("click", function () {
 
 btnCancelar.addEventListener("click", function () {
     formulario.style.display = "none";
-    btnAgendar.style.display = "block";
+    btnAgendar.style.display = "";
 });
 
 function calcularTotal() {

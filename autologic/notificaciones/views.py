@@ -102,12 +102,6 @@ def suscribirse_turno(request):
             return JsonResponse({"ok": False, "error": "Ese horario no pertenece a un turno válido."}, status=409)
 
         cliente = request.user.cliente
-        if cliente.penalizado:
-            return JsonResponse(
-                {"ok": False, "error": "Estás penalizado por inasistencias y no puedes unirte a la lista de espera todavía."},
-                status=403,
-            )
-
         servicio = Servicio.objects.filter(id=request.POST.get("servicio")).first()
         adicionales = ", ".join(request.POST.getlist("adicionales"))[:200]
 

@@ -1,4 +1,4 @@
-"""Reglas de negocio de las citas: cancelación con antelación y penalizaciones."""
+"""Reglas de negocio de las citas: cancelación con antelación y reporte de ausencia."""
 from datetime import timedelta
 
 from django.utils import timezone
@@ -6,20 +6,9 @@ from django.utils import timezone
 # Un cliente solo puede cancelar su cita si faltan al menos estas horas.
 HORAS_MIN_CANCELACION = 24
 
-# Penalización por inasistencia del cliente (según cuántas acumula):
-#   1.ª falta  -> advertencia
-#   2.ª falta  -> no puede agendar por su cuenta durante 7 días
-#   3.ª o más  -> no puede agendar por su cuenta durante 15 días
-DIAS_PENALIZACION = {1: 0, 2: 7}
-DIAS_PENALIZACION_MAXIMA = 15
-
-# Minutos que deben pasar desde el inicio de la cita para poder marcarla
-# como "no asistió".
+# Minutos que deben pasar desde el inicio de la cita para poder reportar
+# o marcar la ausencia del barbero.
 MINUTOS_GRACIA_INASISTENCIA = 15
-
-
-def dias_de_penalizacion(numero_de_faltas):
-    return DIAS_PENALIZACION.get(numero_de_faltas, DIAS_PENALIZACION_MAXIMA)
 
 
 def horas_para_la_cita(cita, ahora=None):
